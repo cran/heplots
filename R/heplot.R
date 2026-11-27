@@ -31,7 +31,12 @@
 # -- no longer pass ... to label.ellipse()
 # DONE: ✔️ Docs: the "H outside E iff significant" rule holds in the full response space; in a
 #       2D view it works one way only (outside => significant; inside does not mean n.s.) 10/1/2026
-# 
+# DONE: ✔️ Fixed hypothesis labels to use `label.pos[ell]`, not `label.pos[hyp]`, which gave
+#       hypotheses the positions meant for the first terms 11/25/2026
+# DONE: ✔️ Fixed `hypotheses` in repeated-measures plots: they were tested in the original
+#       responses but drawn in the within-S space of `iterm`; now linearHypothesis(..., P = P),
+#       the hypothesis x `iterm` interaction (dev/repeated-hypotheses-test.R) 11/25/2026
+#
 
 
 
@@ -135,6 +140,12 @@
 #' `ellipse` to determine "top" (r>=0) or "bottom" (r<0).  Even more
 #'              flexible options are described in [label.ellipse()]
 #' @param label.cex Character size used for labels for the hypothesis, error ellipses.
+#' @param means.pos Position(s) of the labels for the factor means (see `factor.means`), as in
+#'              [graphics::text()]: 1, 2, 3 and 4 indicate below, to the left of, above and to the
+#'              right of the mean. Either an unnamed vector, recycled over the levels of each
+#'              factor, or a vector named by factor levels, e.g., `means.pos = c(setosa = 1)`, to
+#'              move only those labels; the others stay at the default, 3 (above). Useful when
+#'              the labels for two means overlap.
 #' @param variables indices or names of the two response variables to be
 #'              plotted; defaults to `1:2`.
 #' @param error.ellipse if `TRUE`, plot the error ellipse; defaults to
@@ -274,9 +285,9 @@
 #' <https://www.jstatsoft.org/v17/i06/>,
 #' DOI: 10.18637/jss.v017.i06
 #' 
-#' Friendly, M. (2007).  HE plots for Multivariate General Linear Models.
+#' Friendly, M. (2007).  HE Plots for Multivariate Linear Models.
 #' *Journal of Computational and Graphical Statistics*, **16**(2)
-#' 421--444.  <http://datavis.ca/papers/jcgs-heplots.pdf>
+#' 421--444.  \doi{10.1198/106186007X208407}
 #' 
 #' Friendly, Michael (2010). HE Plots for Repeated Measures Designs.
 #' *Journal of Statistical Software*, 37(4), 1-40.  
@@ -314,6 +325,10 @@
 #' # vary label position and fill.alpha
 #' heplot(iris.mod, hypotheses=hyp, fill=TRUE, fill.alpha=c(0.3,0.1), col=c("red", "blue"), 
 #'        lty=c(0,0,1,1), label.pos=0:3)
+#' 
+#' # move overlapping labels for the means: by level name, or recycled over the levels
+#' heplot(iris.mod, means.pos = c(setosa = 1))
+#' heplot(iris.mod, means.pos = c(1, 3, 4))
 #' 
 #' # what is returned?
 #' hep <-heplot(iris.mod, variables=c(1,3),  hypotheses=hyp)
@@ -367,6 +382,7 @@ heplot.mlm <-
 				err.label = "Error",
 				label.pos = NULL,    # label positions: NULL or 0:4
 				label.cex = par("cex"),
+				means.pos = 3,       # positions of factor mean labels: 1:4, recycled or named by level
 				variables = 1:2,     # x,y variables for the plot [variable names or numbers]
 				error.ellipse = !add,
 				factor.means = !add,
@@ -435,12 +451,14 @@ heplot.mlm <-
 	if (is.null(idata) && is.null(imatrix)) {
 		Y <- model.response(data) 
 		SSPE <- manova$SSPE
+		P <- NULL
 	} 
 	else {
 		if (is.null(iterm)) stop("Must specify a within-S iterm for repeated measures designs" )
 		### DONE::car -- workaround for car::Anova.mlm bug: no names assigned to $P component
 		if (is.null(names(manova$P))) names(manova$P) <- names(manova$SSPE)
-		Y <- model.response(data) %*% manova$P[[iterm]]
+		P <- manova$P[[iterm]]
+		Y <- model.response(data) %*% P
 		SSPE <- manova$SSPE[[iterm]]
 	}   
 	
@@ -531,7 +549,7 @@ heplot.mlm <-
 	}
 	
 	if (n.hyp > 0) for (hyp in 1:n.hyp){
-			lh <- car::linearHypothesis(mod, hypotheses[[hyp]])
+			lh <- car::linearHypothesis(mod, hypotheses[[hyp]], P = P)  # P: within-S space for iterm
 			H <- lh$SSPH[variables, variables]
 			dfh <- lh$df
 			factor <- if (size %in% c("evidence", "significance")) lambda.crit(alpha, p, dfh, dfe) else 1
@@ -605,14 +623,20 @@ heplot.mlm <-
 	if (n.hyp > 0) for (hyp in 1:n.hyp){
 			ell <- n.terms + hyp
 			polygon(H.ellipse[[ell]], col=fill.col[ell], border=col[ell],  lty=lty[ell], lwd=lwd[ell])
-			label.ellipse(H.ellipse[[ell]], hyp.labels[hyp], col=col[ell], label.pos=label.pos[hyp], cex=label.cex)
+			label.ellipse(H.ellipse[[ell]], hyp.labels[hyp], col=col[ell], label.pos=label.pos[ell], cex=label.cex)
 		}
 
 	if (!add && (!is.logical(factor.means) || factor.means)){
+		if (!is.null(names(means.pos))) {
+			bad <- setdiff(names(means.pos), unlist(lapply(factors, levels)))
+			if (length(bad)) warning("means.pos: not levels of the factors plotted: ",
+			                         paste(bad, collapse = ", "))
+		}
 		for (fac in factors){
 			means <- aggregate(Y, list(fac), mean)
 			points(means[,2], means[,3], pch=16, xpd=TRUE, ...)
-			text(means[,2], means[,3], labels=as.character(means[,1]), pos=3, xpd=TRUE, ...)
+			text(means[,2], means[,3], labels=as.character(means[,1]), 
+			     pos=level_pos(means.pos, as.character(means[,1])), xpd=TRUE, ...)
 		}
 	}
 	
@@ -634,4 +658,17 @@ heplot.mlm <-
 			          radius=radius)
 	class(result) <- "heplot"
 	invisible(result)
+}
+
+# Positions for the labels of factor means in heplot.mlm(): `pos` is either an unnamed
+# vector, recycled over `levels`, or a vector named by (some of) the levels, the rest
+# getting `default`.
+level_pos <- function(pos, levels, default = 3) {
+	if (!is.numeric(pos) || anyNA(pos) || !all(pos %in% 1:4))
+		stop("means.pos must contain values in 1:4")
+	if (is.null(names(pos))) return(rep_len(pos, length(levels)))
+	res <- stats::setNames(rep(default, length(levels)), levels)
+	hit <- intersect(names(pos), levels)
+	res[hit] <- pos[hit]
+	unname(res)
 }

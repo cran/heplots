@@ -1277,7 +1277,7 @@ NULL
 #' heplot(parenting.mod, hypotheses=hyp, asp=1,
 #'        fill=TRUE, fill.alpha=c(0.3,0.1), 
 #'        col=c("red", "blue"), 
-#'        lty=c(0,0,1,1), label.pos=c(1,1,3,2),
+#'        lty=c(0,0,1,1), label.pos=c(1,1,3,3),
 #'        cex=1.4, cex.lab=1.4, lwd=3)
 #' 
 #' pairs(parenting.mod, fill=TRUE, fill.alpha=c(0.3, 0.1))
@@ -1713,9 +1713,9 @@ NULL
 #'   \item{`ss`}{a numeric vector: performance on a 'sentence still' PA task} 
 #' }
 #' @references 
-#' Friendly, M. (2007).  HE plots for Multivariate General Linear
+#' Friendly, M. (2007).  HE Plots for Multivariate Linear
 #' Models.  *Journal of Computational and Graphical Statistics*,
-#' **16**(2) 421--444.  <http://datavis.ca/papers/jcgs-heplots.pdf>
+#' **16**(2) 421--444.  \doi{10.1198/106186007X208407}
 #' 
 #' Rohwer, W.D., Jr., & Levin, J.R. (1968). Action, meaning and stimulus selection
 #' in paired-associate learning. *Journal of Verbal Learning and Verbal Behavior*, **7**: 137-141.

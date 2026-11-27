@@ -28,6 +28,8 @@
 # -- uses back="culled" & depth_mask=FALSE properties
 # 9/22/2022  Add cex.label arg
 # DONE: ✔️ Docs: with p > 3, H inside E in a 3D view does not mean "not significant" 10/1/2026
+# DONE: ✔️ Fixed `hypotheses` in repeated-measures plots: now linearHypothesis(..., P = P), the
+#       hypothesis x `iterm` interaction, as in heplot() 11/25/2026
 
 # TODO what is this doing here?
 savedvars <- new.env(parent=emptyenv())
@@ -241,9 +243,9 @@ savedvars <- new.env(parent=emptyenv())
 #' *Journal of Statistical Software*, 17(6), 1-42.
 #' <https://www.jstatsoft.org/v17/i06/>
 #' 
-#' Friendly, M. (2007).  HE plots for Multivariate General Linear Models.
+#' Friendly, M. (2007).  HE Plots for Multivariate Linear Models.
 #' *Journal of Computational and Graphical Statistics*, 16(2) 421-444.
-#' <http://datavis.ca/papers/jcgs-heplots.pdf>
+#' \doi{10.1198/106186007X208407}
 #' @keywords hplot aplot dynamic multivariate
 #' @examples
 #' 
@@ -399,12 +401,14 @@ heplot3d.mlm <-
 	if (is.null(idata) && is.null(imatrix)) {
 		Y <- model.response(data) 
 		SSPE <- manova$SSPE
+		P <- NULL
 	} 
 	else {
 		if (is.null(iterm)) stop("Must specify a within-S iterm for repeated measures designs" )
 		### FIXME::car -- workaround for car::Anova.mlm bug: no names assigned to $P component
 		if (is.null(names(manova$P))) names(manova$P) <- names(manova$SSPE)
-		Y <- model.response(data) %*% manova$P[[iterm]]
+		P <- manova$P[[iterm]]
+		Y <- model.response(data) %*% P
 		SSPE <- manova$SSPE[[iterm]]
 	}   
 	
@@ -505,7 +509,7 @@ if (!add){
 			else if (!is.logical(hyp.labels)) hyp.labels
 			else if (hyp.labels) names(hypotheses) else rep("", n.hyp)  
 	if (n.hyp > 0) for (hyp in 1:n.hyp){
-			lh <- car::linearHypothesis(mod, hypotheses[[hyp]])
+			lh <- car::linearHypothesis(mod, hypotheses[[hyp]], P = P)  # P: within-S space for iterm
 			H <- lh$SSPH[variables, variables]
 			dfh <- lh$df
 			factor <- if (size == "evidence") lambda.crit(alpha, p, dfh, dfe) else 1  

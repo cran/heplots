@@ -1,8 +1,8 @@
 Package: heplots
 Type: Package
 Title: Visualizing Hypothesis Tests in Multivariate Linear Models
-Version: 1.8.6
-Date: 2026-10-04
+Version: 1.8.7
+Date: 2026-11-26
 Authors@R: c(
             person(given = "Michael", 
                    family = "Friendly", 
@@ -23,7 +23,8 @@ Description: Provides HE plot and other functions for visualizing hypothesis
     tests in multivariate linear models. HE plots represent sums-of-squares-and-products 
     matrices for linear hypotheses and for error using ellipses (in two
     dimensions) and ellipsoids (in three dimensions). It also provides other tools for analysis and graphical display of the models
-    such as robust methods and homogeneity of variance covariance matrices.
+    such as robust methods, multivariate Box-Cox transformations, and homogeneity of variance
+    covariance matrices.
     The related 'candisc' package provides visualizations in a reduced-rank canonical discriminant space when
     there are more than a few response variables.
 Language: en-US
@@ -44,9 +45,9 @@ URL: https://friendly.github.io/heplots/,
         https://github.com/friendly/heplots
 Encoding: UTF-8
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
 NeedsCompilation: no
-Packaged: 2026-10-04 14:26:10 UTC; friendly
+Packaged: 2026-11-27 01:13:53 UTC; friendly
 Author: Michael Friendly [aut, cre] (ORCID:
     <https://orcid.org/0000-0002-3237-0941>),
   John Fox [aut] (ORCID: <https://orcid.org/0000-0002-1196-8012>),
@@ -55,4 +56,4 @@ Author: Michael Friendly [aut, cre] (ORCID:
   Duncan Murdoch [ctb],
   Gavin Klorfine [ctb]
 Repository: CRAN
-Date/Publication: 2026-10-04 15:00:02 UTC
+Date/Publication: 2026-11-27 03:30:02 UTC
